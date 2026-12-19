@@ -4,6 +4,7 @@ import { h, nextTick } from 'vue'
 
 import CommandPalette from '../../src/components/CommandPalette.vue'
 import type { CommandPaletteProps } from '../../src/components/types'
+import { isApplePlatform } from '../../src/core/keys'
 import type { Command } from '../../src/core/types'
 import { action, link, page } from '../fixtures'
 
@@ -335,5 +336,101 @@ describe('results and searching props', () => {
     await wrapper.get('input').setValue('zzz')
     expect(wrapper.find('[data-cmdk-loading]').exists()).toBe(true)
     expect(wrapper.get('[role="listbox"]').attributes('aria-busy')).toBe('true')
+  })
+})
+
+describe('navigation and errors', () => {
+  it('hands a link to the navigate prop instead of leaving the page', async () => {
+    const navigate = vi.fn()
+    const wrapper = render({ commands: [link('docs', 'Docs', '/docs')], navigate })
+    await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+    await flush()
+    expect(navigate).toHaveBeenCalledWith('/docs')
+  })
+
+  it('assigns the location when no navigate prop is given', async () => {
+    const location = { href: '' }
+    vi.stubGlobal('location', location)
+    try {
+      const wrapper = render({ commands: [link('docs', 'Docs', '/docs')] })
+      await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+      await flush()
+      expect(location.href).toBe('/docs')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('emits error with the failing command when its action throws', async () => {
+    const failure = new Error('boom')
+    const broken = action('broken', 'Broken', {
+      perform: () => {
+        throw failure
+      },
+    })
+    const wrapper = render({ commands: [broken] })
+    await wrapper.find('input').trigger('keydown', { key: 'Enter' })
+    await flush()
+    expect(wrapper.emitted('error')?.[0]).toEqual([failure, broken])
+  })
+})
+
+describe('clear button', () => {
+  it('empties the query and returns focus to the field', async () => {
+    const wrapper = render({ commands: COMMANDS })
+    const field = wrapper.find('input')
+    await field.setValue('copy')
+    expect(wrapper.find('[data-cmdk-clear]').exists()).toBe(true)
+    await wrapper.find('[data-cmdk-clear]').trigger('click')
+    expect((field.element as HTMLInputElement).value).toBe('')
+    expect(wrapper.find('[data-cmdk-clear]').exists()).toBe(false)
+    expect(document.activeElement).toBe(field.element)
+  })
+})
+
+describe('scrolling up', () => {
+  it('scrolls the list up when the selected row is above the visible part', async () => {
+    const wrapper = render({ commands: COMMANDS })
+    const box = wrapper.find('[data-cmdk-list]').element as HTMLElement
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this === box) return { top: 100, bottom: 200 } as DOMRect
+      return { top: 80, bottom: 100 } as DOMRect
+    })
+    box.scrollTop = 50
+    await wrapper.find('input').trigger('keydown', { key: 'ArrowDown' })
+    await nextTick()
+    expect(box.scrollTop).toBe(30)
+  })
+})
+
+describe('autofocus and row clicks', () => {
+  it('leaves focus alone when autofocus is off', async () => {
+    const wrapper = render({ commands: COMMANDS, autofocus: false })
+    await flush()
+    expect(document.activeElement).not.toBe(wrapper.find('input').element)
+  })
+
+  it('focuses the field on mount by default', async () => {
+    const wrapper = render({ commands: COMMANDS })
+    await flush()
+    expect(document.activeElement).toBe(wrapper.find('input').element)
+  })
+
+  it('activates in alternate mode on a click with the platform modifier', async () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const wrapper = render({ commands: [link('docs', 'Docs', '/docs', { alternateLabel: 'Open in new tab' })] })
+    const apple = isApplePlatform()
+    await wrapper.find('[data-cmdk-item]').trigger('click', apple ? { metaKey: true } : { ctrlKey: true })
+    await flush()
+    expect(wrapper.emitted('select')?.[0]?.[1]).toBe('alternate')
+    expect(open).toHaveBeenCalled()
+  })
+
+  it('treats the opposite modifier as a plain click', async () => {
+    const navigate = vi.fn()
+    const wrapper = render({ commands: [link('docs', 'Docs', '/docs')], navigate })
+    await wrapper.find('[data-cmdk-item]').trigger('click', isApplePlatform() ? { ctrlKey: true } : { metaKey: true })
+    await flush()
+    expect(wrapper.emitted('select')?.[0]?.[1]).toBe('primary')
   })
 })

@@ -742,3 +742,156 @@ describe('externally matched results', () => {
     expect(palette.list.value.rows.map((r) => r.command.id)).toEqual(['c'])
   })
 })
+
+// The list is data, not registered DOM rows, so these guarantees hold without any
+// per-row bookkeeping. Each title names the symptom a DOM-registering palette shows.
+describe('data-driven list', () => {
+  it('keeps the first row selected when commands change while open', async () => {
+    const commands = ref([action('a', 'Alpha'), action('b', 'Beta')])
+    const palette = setup({ commands })
+    palette.move(1)
+    expect(palette.selected.value?.command.id).toBe('b')
+    commands.value = [action('x', 'Xray', { disabled: 'Not here' }), action('y', 'Yankee'), action('z', 'Zulu')]
+    await nextTick()
+    expect(palette.selected.value?.command.id).toBe('y')
+  })
+
+  it('restores the original order when the query is cleared', async () => {
+    const palette = setup({ commands: [action('a', 'Alpha'), action('b', 'Beta'), action('c', 'Gamma')] })
+    const original = labels(palette.list.value.rows)
+    palette.query.value = 'gam'
+    await nextTick()
+    expect(labels(palette.list.value.rows)).toEqual(['Gamma'])
+    palette.query.value = ''
+    await nextTick()
+    expect(labels(palette.list.value.rows)).toEqual(original)
+  })
+
+  it('updates rows when commands change while open', async () => {
+    const commands = ref([action('a', 'Alpha')])
+    const palette = setup({ commands })
+    commands.value = [action('b', 'Beta'), action('c', 'Gamma')]
+    await nextTick()
+    expect(labels(palette.list.value.rows)).toEqual(['Beta', 'Gamma'])
+    expect(palette.selected.value?.command.id).toBe('b')
+  })
+})
+
+describe('keyboard and pointer edge cases', () => {
+  const asApple = (apple: boolean) =>
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue(apple ? 'MacIntel' : 'Linux x86_64')
+
+  it('moves up with ArrowUp and wraps to the last row', () => {
+    const palette = setup({ commands: [action('a', 'A'), action('b', 'B'), action('c', 'C')] })
+    const event = key({ key: 'ArrowUp' })
+    palette.onFieldKeydown(event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(palette.selected.value?.command.id).toBe('c')
+  })
+
+  it('ignores Home and End on an empty list', () => {
+    const palette = setup({ commands: [] })
+    expect(() => {
+      palette.onFieldKeydown(key({ key: 'Home' }))
+      palette.onFieldKeydown(key({ key: 'End' }))
+    }).not.toThrow()
+    expect(palette.selected.value).toBeUndefined()
+  })
+
+  it('keeps the selection when hovering a row that cannot be reached', () => {
+    const palette = setup({ commands: [action('a', 'A'), action('b', 'B', { disabled: 'Not here' })] })
+    palette.hover(palette.list.value.rows[1]!)
+    expect(palette.selected.value?.command.id).toBe('a')
+  })
+
+  it('activates in alternate mode with Command+Enter on Apple platforms and Ctrl+Enter elsewhere', async () => {
+    const onSelect = vi.fn()
+    vi.spyOn(window, 'open').mockImplementation(() => null)
+    const docs = link('docs', 'Docs', '/docs', { alternateLabel: 'Open in new tab' })
+    asApple(true)
+    const apple = setup({ commands: [docs], onSelect })
+    apple.onFieldKeydown(key({ key: 'Enter', metaKey: true }))
+    await flush()
+    expect(onSelect).toHaveBeenLastCalledWith(docs, 'alternate')
+    apple.onFieldKeydown(key({ key: 'Enter', ctrlKey: true }))
+    await flush()
+    expect(onSelect).toHaveBeenLastCalledWith(docs, 'primary')
+    asApple(false)
+    const other = setup({ commands: [docs], onSelect })
+    other.onFieldKeydown(key({ key: 'Enter', ctrlKey: true }))
+    await flush()
+    expect(onSelect).toHaveBeenLastCalledWith(docs, 'alternate')
+  })
+
+  it('goes back on Backspace of an empty query inside a page, also on Apple platforms', async () => {
+    asApple(true)
+    const palette = setup({ commands: [page('lang', 'Lang', [action('fr', 'French')])] })
+    await palette.activate(palette.selected.value)
+    expect(palette.pages.value).toHaveLength(1)
+    const event = key({ key: 'Backspace' })
+    palette.onFieldKeydown(event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(palette.pages.value).toHaveLength(0)
+  })
+
+  it('ignores container keys while an IME composition is running', () => {
+    const onClose = vi.fn()
+    const palette = setup({ commands: [action('a', 'A')], onClose })
+    const event = key({ key: 'Escape', isComposing: true })
+    palette.onContainerKeydown(event)
+    expect(event.defaultPrevented).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('activates in alternate mode with Shift on the quick-select digit', async () => {
+    const onSelect = vi.fn()
+    vi.spyOn(window, 'open').mockImplementation(() => null)
+    const docs = link('docs', 'Docs', '/docs', { alternateLabel: 'Open in new tab' })
+    const palette = setup({ commands: [docs], onSelect })
+    palette.onContainerKeydown(key({ key: '1', code: 'Digit1', shiftKey: true, ...mod() }))
+    await flush()
+    expect(onSelect).toHaveBeenCalledWith(docs, 'alternate')
+  })
+
+  it('falls back to a placeholder index for rows and groups of another list', () => {
+    const one = setup({ commands: [action('a', 'A')] })
+    const two = setup({ commands: [action('b', 'B', { group: 'Named' })] })
+    expect(one.optionId(two.list.value.rows[0]!)).toMatch(/-option--1$/)
+    expect(one.headingId(two.list.value.groups[0]!)).toMatch(/-group--1$/)
+  })
+
+  it('works outside an effect scope', () => {
+    const palette = useCommandPalette({ commands: [action('a', 'A')], recents: false })
+    expect(palette.selected.value?.command.id).toBe('a')
+  })
+
+  it('ignores a failed page load once a newer page request replaced it', async () => {
+    const onError = vi.fn()
+    let fail!: (error: Error) => void
+    const slow = page(
+      'slow',
+      'Slow',
+      () =>
+        new Promise<never>((_, reject) => {
+          fail = reject
+        }),
+    )
+    const fast = page('fast', 'Fast', [action('x', 'X')])
+    const palette = setup({ commands: [slow, fast], onError })
+    const first = palette.activate(slow)
+    await palette.activate(fast)
+    fail(new Error('late'))
+    await first
+    expect(onError).not.toHaveBeenCalled()
+    expect(palette.pages.value.map((open) => open.command.id)).toEqual(['fast'])
+  })
+
+  it('announces a pin by id when the command is not in the list', () => {
+    const storage = { load: () => [] as string[], save: () => {} }
+    const palette = setup({ commands: [action('a', 'A'), action('b', 'B')], pins: { storage } })
+    palette.pin('ghost')
+    expect(palette.pinned.value).toEqual(['ghost'])
+    expect(palette.announcement.value).toContain('ghost')
+    expect(palette.selected.value?.command.id).toBe('a')
+  })
+})

@@ -7,6 +7,10 @@ The query matches as a plain substring anywhere in the label, keywords, or hint.
 
 A query with several words matches when every word appears somewhere in the label, keywords or hint, in any order. `file new` finds `New file`, and `copy clip` finds `Copy URL` when one of its keywords is `clipboard`. Each word still has to appear as typed: `new folder` doesn't find `New file`.
 
+## Why a data-driven list
+
+The palette draws its rows from one array of commands, not from one registered DOM element per command. The rows, their order and the query all come from that array, so a change to `commands` while the palette is open updates the list in place, and clearing the query brings back the original order. Palettes that register rows with the DOM tend to show stale rows or lose their order after a dynamic update. The test suite checks those cases.
+
 ## Ranking
 
 Best first:

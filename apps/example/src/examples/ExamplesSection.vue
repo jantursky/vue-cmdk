@@ -8,6 +8,9 @@ import HeadlessExample from './HeadlessExample.vue'
 import headlessSource from './HeadlessExample.vue?raw'
 import MinimalExample from './MinimalExample.vue'
 import minimalSource from './MinimalExample.vue?raw'
+import SlotsExample from './SlotsExample.vue'
+import slotsSource from './SlotsExample.vue?raw'
+import storedPicksSource from './StoredPicks.vue?raw'
 import TerminalExample from './TerminalExample.vue'
 import terminalSource from './TerminalExample.vue?raw'
 import ThemedExample from './ThemedExample.vue'
@@ -26,7 +29,7 @@ createApp(App).mount('#app')`
   <section class="examples" aria-labelledby="examples-title">
     <header class="examples-head">
       <p class="eyebrow">Examples</p>
-      <h2 id="examples-title" class="section-title">Six palettes, <span class="accent">one</span> library.</h2>
+      <h2 id="examples-title" class="section-title">Seven palettes, <span class="accent">one</span> library.</h2>
       <p>
         Each example is one self-contained component. Open <em>View source</em> to read the exact file that runs on this
         page.
@@ -38,6 +41,7 @@ createApp(App).mount('#app')`
         <a href="#example-theme">Theme variables</a>
         <a href="#example-terminal">Custom CSS</a>
         <a href="#example-headless">Headless</a>
+        <a href="#example-slots">Slots and options</a>
       </nav>
     </header>
 
@@ -114,6 +118,24 @@ createApp(App).mount('#app')`
           </p>
         </template>
         <HeadlessExample />
+      </ExampleCard>
+
+      <ExampleCard
+        id="example-slots"
+        title="Slots and options"
+        :files="[
+          { name: 'SlotsExample.vue', code: slotsSource },
+          { name: 'StoredPicks.vue', code: storedPicksSource },
+        ]"
+      >
+        <template #description>
+          <p>
+            A dialog with its slots filled (input prefix, group headings, empty, loading, detail, footer, breadcrumb),
+            five rows at a time, and <code>dismissible</code> turned off with the checkbox. The panel lists the recents
+            and pins the palette saves, read through <code>useRecents</code> and <code>usePins</code>.
+          </p>
+        </template>
+        <SlotsExample />
       </ExampleCard>
     </div>
   </section>

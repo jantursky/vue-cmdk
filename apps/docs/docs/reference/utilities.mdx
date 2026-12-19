@@ -18,6 +18,8 @@ The palette's rules live in plain functions with no Vue or DOM dependency. They'
 | `nextScope(current, step, scopes)`        | The next chip in the ring, "All" included.                                          |
 | `countByScope(rows, scopes)`              | Matches per scope id.                                                               |
 
+`buildList(input)` takes a `BuildListInput`, which holds the `commands`, the `query`, the chosen `scope`, and the optional scopes, group order, limits, recents and pins. `matchQuery` returns `Segment[]` for a match, each piece of the label flagged with `hit`, or `null` when nothing matches.
+
 ## Keys
 
 | export                                    | does                                                              |
@@ -30,10 +32,14 @@ The palette's rules live in plain functions with no Vue or DOM dependency. They'
 
 ## Recents storage
 
-| export                                | does                                                     |
-| ------------------------------------- | -------------------------------------------------------- |
-| `createLocalStorageAdapter(options?)` | The default adapter, with your own `key` or `namespace`. |
-| `RECENTS_STORAGE_KEY`                 | `'vue-cmdk:recents'`.                                    |
+| export                                | does                                                          |
+| ------------------------------------- | ------------------------------------------------------------- |
+| `createLocalStorageAdapter(options?)` | The default adapter, with your own `key` or `namespace`.      |
+| `RECENTS_STORAGE_KEY`                 | `'vue-cmdk:recents'`.                                         |
+| `PINS_STORAGE_KEY`                    | `'vue-cmdk:pins'`.                                            |
+| `createPinsStorageAdapter(options?)`  | The default pins adapter, with your own `key` or `namespace`. |
+
+`LocalStorageAdapterOptions` and `PinsStorageAdapterOptions` type the options of the two factories. A custom store implements `RecentsAdapter` or `PinsAdapter`. `SyncRecentsAdapter` and `SyncPinsAdapter` add synchronous `load()` and `save()` methods, for stores that can't await.
 
 ## Registry
 

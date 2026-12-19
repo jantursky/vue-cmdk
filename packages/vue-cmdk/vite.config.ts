@@ -67,7 +67,8 @@ const themeAndBudget = (): Plugin => ({
     for (const name of ['index', 'sources']) copyFileSync(root(`dist/${name}.d.ts`), root(`dist/${name}.d.cts`))
     for (const [file, budget] of Object.entries(SIZE_BUDGETS)) {
       const size = await shippedSize(file, readFileSync(root(`dist/${file}`), 'utf8'))
-      const report = `${kB(size)} min+gzip (budget ${kB(budget)})`
+      // The exact bytes are the number compared against the budget, so they are printed too.
+      const report = `${size} bytes, ${kB(size)} min+gzip (budget ${budget} bytes, ${kB(budget)})`
       if (size > budget) throw new Error(`dist/${file} is ${report}`)
       console.log(`\nvue-cmdk: dist/${file} ${report}`)
     }

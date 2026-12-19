@@ -72,6 +72,29 @@ describe('typing and keys', () => {
     })
     style.remove()
   })
+
+  it('keeps the selected row in view when typing keeps the list the same', async () => {
+    // Needs real layout: a list that scrolls, then a keystroke that matches every row.
+    const style = document.head.appendChild(document.createElement('style'))
+    style.textContent = '[data-cmdk-root] { height: 300px; }'
+    const commands = Array.from({ length: 60 }, (_, index) => action(`c${index}`, `Command ${index}`))
+    // The default cap for a query is 40 rows, so raise it to keep all 60 listed.
+    mountInBody(CommandPalette, { commands, maxResults: 60 })
+    await waitFor(() => document.activeElement === input())
+    await userEvent.keyboard('{End}')
+    const list = document.querySelector<HTMLElement>('[data-cmdk-list]')!
+    await waitFor(() => list.scrollTop > 0)
+
+    await userEvent.keyboard('m')
+    await waitFor(() => document.querySelectorAll('[data-cmdk-item]').length === 60)
+    await waitFor(() => {
+      const row = document.querySelector<HTMLElement>('[data-cmdk-item][data-selected="true"]')!
+      const rowBox = row.getBoundingClientRect()
+      const listBox = list.getBoundingClientRect()
+      return rowBox.bottom <= listBox.bottom + 1 && rowBox.top >= listBox.top - 1
+    })
+    style.remove()
+  })
 })
 
 describe('dialog', () => {

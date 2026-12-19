@@ -13,6 +13,8 @@ const palette = useCommandPalette({ commands, scopes, onSelect: (command) => con
 
 Options marked "ref or getter" accept a plain value, a `ref`, or a getter function, and stay reactive.
 
+The options object is typed `UseCommandPaletteOptions`, and the value returned is `UseCommandPaletteReturn`. `escape()` resolves to an `EscapeOutcome`, one of `'cleared'`, `'popped'` or `'closed'`. Each entry of `pages` is an `OpenPage`, with its `command` and its `items`.
+
 | option        | type                                       | notes                                                                        |
 | ------------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
 | `commands`    | `Command[]`, ref or getter                 | Default `[]`. Listed before the registry's commands.                         |
@@ -94,3 +96,5 @@ These are what the components use internally, exported for headless builds.
 | `useFocusTrap(container, active)`                 | Keeps Tab inside an element and restores focus when it deactivates.                                                                   |
 | `useScrollLock(active)`                           | Sets `overflow: hidden` on `body` while active and restores the old value.                                                            |
 | `useCommandPaletteContext()`                      | In a component rendered inside a palette's slots, that palette's composable return. Throws outside one.                               |
+
+Their option and return types are exported too: `RecentsOptions` and `UseRecentsReturn` for `useRecents`, `PinsOptions` and `UsePinsReturn` for `usePins`, `UseHotkeyOptions` for `useHotkey`, and `UseFocusTrapReturn` for `useFocusTrap`.

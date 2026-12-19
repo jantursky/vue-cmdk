@@ -29,5 +29,7 @@ export const useVisualViewport = (target: Ref<HTMLElement | null>, active: () =>
 
   // The overlay is mounted only while open, so the target exists after the flush.
   watch(active, (value) => (value ? attach() : detach()), { flush: 'post', immediate: true })
+  // The target can mount after `active` turns true, and the first sync then found nothing to write to.
+  watch(target, () => sync(), { flush: 'post' })
   onBeforeUnmount(detach)
 }

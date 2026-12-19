@@ -2,6 +2,25 @@
 
 All notable changes to `vue-cmdk` are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.0] - 2026-12-19
+
+### Added
+
+- The browser and accessibility suites run in Chromium, Firefox and WebKit on every pull request, with the Playwright browsers cached between runs.
+- Every public export is mentioned in the docs or the README, types included. `bun run check:docs` fails when a new export is mentioned nowhere, and `bun run check` runs it.
+- A "Why a data-driven list" note in the search guide and the README.
+- A "Slots and options" example in the demo. It fills the input prefix, group heading, empty, loading, detail, footer and breadcrumb slots, sets `max-results` and `dismissible`, and shows the recents and pins read through `useRecents` and `usePins`.
+
+### Fixed
+
+- When the `commands` list changes while the palette is open, the selection moves to the first enabled row, as it does after a query change. A fresh array with the same commands keeps the selection.
+- The list height follows the visual viewport from the moment the palette opens, not only after the next keyboard or viewport change.
+
+### Changed
+
+- The build prints the exact gzip byte count it compares against each size budget.
+- The bundle size in the README and docs is the measured one: about 14 kB for the whole entry, about 13.5 kB for an app that imports only `CommandPaletteDialog`. The earlier figure, about 11 kB, was wrong.
+
 ## [1.6.0] - 2026-11-25
 
 ### Added
@@ -121,6 +140,7 @@ The first version.
 - Replaceable labels for every built-in string.
 - An optional theme at `vue-cmdk-palette/style.css`, built on `--cmdk-*` variables, with light and dark modes and reduced-motion support.
 
+[1.7.0]: https://www.npmjs.com/package/vue-cmdk-palette/v/1.7.0
 [1.6.0]: https://www.npmjs.com/package/vue-cmdk-palette/v/1.6.0
 [1.5.0]: https://www.npmjs.com/package/vue-cmdk-palette/v/1.5.0
 [1.4.0]: https://www.npmjs.com/package/vue-cmdk-palette/v/1.4.0

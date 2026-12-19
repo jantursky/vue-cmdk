@@ -48,6 +48,10 @@ A small, accessible command palette for Vue 3. This repository holds the library
 | `apps/example`      | The demo app: every feature, plus five examples with their source.                      |
 | `apps/docs`         | The docs site, built with [Blume](https://www.npmjs.com/package/blume).                 |
 
+## Why a data-driven list
+
+The palette draws its rows from one array of commands, not from one registered DOM element per command. The rows, their order and the query all come from that array, so a change to `commands` while the palette is open updates the list in place, and clearing the query brings back the original order. Palettes that register rows with the DOM tend to show stale rows or lose their order after a dynamic update. The test suite checks those cases.
+
 ## Requirements
 
 - [Bun](https://bun.sh) 1.3 or newer, for installing and running scripts.

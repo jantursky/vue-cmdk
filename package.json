@@ -26,7 +26,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "bun run format:check && bun run lint && bun run typecheck && bun run test:coverage",
+    "check": "bun run format:check && bun run lint && bun run typecheck && bun run check:docs && bun run test:coverage",
+    "check:docs": "node scripts/check-docs-coverage.js",
     "screenshots": "node scripts/screenshots.js"
   },
   "devDependencies": {

@@ -24,7 +24,7 @@ Arrow keys wrap, Enter runs the selected command, and ⌘/Ctrl+Enter runs its al
 
 The markup follows the WAI-ARIA combobox and listbox pattern. Focus stays inside the dialog while it's open and goes back where it was when it closes, and a live region announces the result count.
 
-There are no runtime dependencies (Vue is a peer dependency), and the bundle is about 11 kB minified and gzipped. Nothing is styled unless you ask for it: every part has a `data-cmdk-*` hook, and there's an optional theme built on CSS variables with light and dark modes.
+There are no runtime dependencies (Vue is a peer dependency), and the whole entry is about 14 kB minified and gzipped (about 13.5 kB when an app imports only `CommandPaletteDialog`). Nothing is styled unless you ask for it: every part has a `data-cmdk-*` hook, and there's an optional theme built on CSS variables with light and dark modes.
 
 ## Install
 
@@ -187,6 +187,10 @@ const { results, searching } = useCommandSources(query, [
 ```
 
 Each source takes `debounce` (200 ms), `minLength` (2) and `limit` (10), and a `group` for results that have none.
+
+### Why a data-driven list
+
+The palette draws its rows from one array of commands, not from one registered DOM element per command. The rows, their order and the query all come from that array, so a change to `commands` while the palette is open updates the list in place, and clearing the query brings back the original order. Palettes that register rows with the DOM tend to show stale rows or lose their order after a dynamic update. The test suite checks those cases.
 
 ## Scopes
 

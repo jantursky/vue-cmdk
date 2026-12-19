@@ -327,6 +327,125 @@ describe('recents methods', () => {
   })
 })
 
+describe('imperative methods', () => {
+  interface Exposed {
+    show: () => void
+    hide: () => void
+    toggle: () => void
+    focus: () => void
+    pin: (id: string) => void
+    unpin: (id: string) => void
+    togglePin: (id: string) => void
+  }
+  const pinStore = (initial: string[] = []) => {
+    const saves: string[][] = []
+    let stored = initial
+    const storage = {
+      load: () => stored,
+      save: (ids: readonly string[]) => {
+        stored = [...ids]
+        saves.push(stored)
+      },
+    }
+    return { saves, storage }
+  }
+
+  it('opens, closes and toggles from the outside and emits update:open', async () => {
+    const wrapper = render()
+    const exposed = wrapper.vm as unknown as Exposed
+    exposed.show()
+    await nextTick()
+    expect(dialog()).not.toBeNull()
+    exposed.hide()
+    await nextTick()
+    expect(dialog()).toBeNull()
+    exposed.toggle()
+    await nextTick()
+    expect(dialog()).not.toBeNull()
+    exposed.toggle()
+    await nextTick()
+    expect(dialog()).toBeNull()
+  })
+
+  it('focuses the field of the open palette', async () => {
+    const wrapper = render({ open: true })
+    await flush()
+    const outside = document.body.appendChild(document.createElement('button'))
+    outside.focus()
+    ;(wrapper.vm as unknown as Exposed).focus()
+    expect(document.activeElement).toBe(input())
+  })
+
+  it('does nothing when focusing a closed palette', () => {
+    const exposed = render().vm as unknown as Exposed
+    expect(() => exposed.focus()).not.toThrow()
+  })
+
+  it('edits stored pins while closed', () => {
+    const { saves, storage } = pinStore(['a'])
+    const exposed = render({ pins: { storage } }).vm as unknown as Exposed
+    exposed.pin('b')
+    expect(saves.at(-1)).toEqual(['a', 'b'])
+    exposed.unpin('a')
+    expect(saves.at(-1)).toEqual(['b'])
+    exposed.togglePin('b')
+    expect(saves.at(-1)).toEqual([])
+    exposed.togglePin('c')
+    expect(saves.at(-1)).toEqual(['c'])
+  })
+
+  it('delegates pin changes to the open palette, which reorders the list', async () => {
+    const { saves, storage } = pinStore()
+    const exposed = render({ open: true, pins: { storage } }).vm as unknown as Exposed
+    await flush()
+    exposed.pin('b')
+    await nextTick()
+    expect(saves.at(-1)).toEqual(['b'])
+    expect(document.querySelector('[data-pinned="true"]')?.textContent).toContain('Beta')
+    exposed.togglePin('a')
+    await nextTick()
+    expect(saves.at(-1)).toEqual(['b', 'a'])
+    exposed.unpin('b')
+    await nextTick()
+    expect(saves.at(-1)).toEqual(['a'])
+    exposed.togglePin('a')
+    await nextTick()
+    expect(saves.at(-1)).toEqual([])
+  })
+})
+
+describe('events and options', () => {
+  it('forwards an action error from the open palette', async () => {
+    const failure = new Error('boom')
+    const broken = action('broken', 'Broken', {
+      perform: () => {
+        throw failure
+      },
+    })
+    const wrapper = render({ open: true, commands: [broken] })
+    await flush()
+    press({ key: 'Enter' }, input()!)
+    await flush()
+    expect(wrapper.emitted('error')?.[0]).toEqual([failure, broken])
+  })
+
+  it('traps Tab at the last tabbable element by default', async () => {
+    const lastTabbable = () => [...dialog()!.querySelectorAll<HTMLElement>('input, button')].at(-1)!
+    render({ open: true })
+    await flush()
+    lastTabbable().focus()
+    expect(press({ key: 'Tab' }, lastTabbable()).defaultPrevented).toBe(true)
+  })
+
+  it('does not trap Tab when trapFocus is off', async () => {
+    render({ open: true, trapFocus: false })
+    await flush()
+    const last = [...dialog()!.querySelectorAll<HTMLElement>('input, button')].at(-1)!
+    last.focus()
+    expect(press({ key: 'Tab' }, last).defaultPrevented).toBe(false)
+  })
+})
+
 describe('useHotkey', () => {
   it('removes its listener on unmount', () => {
     const handler = vi.fn()
@@ -378,6 +497,20 @@ describe('useFocusTrap', () => {
     await wrapper.setProps({ active: false })
     await flush()
     expect(document.activeElement).toBe(outside)
+    wrapper.unmount()
+  })
+
+  it('swallows Tab when the container has nothing focusable', () => {
+    const Empty = defineComponent({
+      setup() {
+        const root = useTemplateRef<HTMLElement>('root')
+        const trap = useFocusTrap(root, () => true)
+        return () => h('div', { ref: 'root', onKeydown: trap.onKeydown }, [h('span', 'nothing to focus')])
+      },
+    })
+    const wrapper = mount(Empty, { attachTo: document.body })
+    const event = press({ key: 'Tab' }, wrapper.find('span').element)
+    expect(event.defaultPrevented).toBe(true)
     wrapper.unmount()
   })
 })

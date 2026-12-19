@@ -214,6 +214,15 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
     return registered.length === 0 ? own : [...own, ...registered]
   })
 
+  // A new command list starts from its first enabled row, as a query change does. Keyed on
+  // the ids, so a parent that passes a fresh array with the same commands keeps the selection.
+  watch(
+    () => rootCommands.value.map((command) => command.id).join('\n'),
+    () => {
+      cursor.value = 0
+    },
+  )
+
   if (isDev()) {
     watch(
       () => [rootCommands.value, pages.value] as const,

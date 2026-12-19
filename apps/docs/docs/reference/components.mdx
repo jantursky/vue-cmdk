@@ -71,6 +71,29 @@ Reach these through a template ref.
 
 The dialog's recents and pin methods work while it's closed too. They write straight to the configured storage, and the next open shows the result.
 
+## Types
+
+`CommandPaletteProps` and `CommandPaletteEmits` type the props and events above. `CommandPaletteDialogProps` extends the former with the dialog-only props. Use them to type a wrapper component or a props object:
+
+```ts
+import type { CommandPaletteDialogProps, CommandPaletteEmits, CommandPaletteProps } from 'vue-cmdk-palette'
+```
+
+`CommandPaletteSlots` types the named slots. Each `item` slot receives an `ItemSlotProps`:
+
+| field      | type             | meaning                                                            |
+| ---------- | ---------------- | ------------------------------------------------------------------ |
+| `row`      | `RankedRow`      | The row as the list ranked it.                                     |
+| `command`  | `Command`        | The command behind the row.                                        |
+| `label`    | `Segment[]`      | The label split into matched and unmatched text, for highlights.   |
+| `selected` | `boolean`        | The row is the current selection.                                  |
+| `disabled` | `boolean`        | The command is disabled.                                           |
+| `reason`   | `string \| null` | The disabled reason, `''` for a plain `disabled: true`, or `null`. |
+| `digit`    | `number \| null` | The quick-select digit, or `null`.                                 |
+| `armed`    | `boolean`        | The row waits for a second activation.                             |
+| `prompt`   | `string \| null` | The text to confirm when armed, or `null`.                         |
+| `pinned`   | `boolean`        | The command is pinned.                                             |
+
 ## Slots
 
 See [Custom rows and slots](/guides/custom-rows#slots).

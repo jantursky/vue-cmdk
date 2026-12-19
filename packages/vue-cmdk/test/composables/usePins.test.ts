@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 
-import { usePins, pinsOptionsOf, type PinsOptions } from '../../src/composables/usePins'
+import { editStoredPins, usePins, pinsOptionsOf, type PinsOptions } from '../../src/composables/usePins'
 import type { PinsAdapter } from '../../src/core/types'
 import { action } from '../fixtures'
 
@@ -123,5 +123,108 @@ describe('usePins', () => {
     const rejecting = setup(() => ({ storage: { load: () => Promise.reject(new Error('z')), save: () => {} } }))
     await nextTick()
     expect(rejecting.ids.value).toEqual([])
+  })
+})
+
+describe('usePins failures', () => {
+  it('swallows a rejected save', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    const pins = setup(() => ({ storage: { load: () => [], save: () => Promise.reject(new Error('full')) } }))
+    pins.pin('a')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    process.off('unhandledRejection', unhandled)
+    expect(pins.ids.value).toEqual(['a'])
+    expect(unhandled).not.toHaveBeenCalled()
+  })
+
+  it('keeps working in memory and saves later changes after an async load rejects', async () => {
+    const saved: (readonly string[])[] = []
+    let fail!: (error: Error) => void
+    const load = new Promise<string[]>((_, reject) => (fail = reject))
+    const pins = setup(() => ({ storage: { load: () => load, save: (ids) => void saved.push(ids) } }))
+    pins.pin('during')
+    fail(new Error('down'))
+    await load.catch(() => undefined)
+    await nextTick()
+    expect(saved).toEqual([])
+    pins.pin('after')
+    expect(pins.ids.value).toEqual(['during', 'after'])
+    expect(saved).toEqual([['during', 'after']])
+  })
+
+  it('ignores a rejected load of a namespace that was switched away from', async () => {
+    let fail!: (error: Error) => void
+    const slow = new Promise<string[]>((_, reject) => (fail = reject))
+    const namespace = ref('a')
+    const pins = setup(() => {
+      const current = namespace.value
+      return { storage: { load: () => (current === 'a' ? slow : ['b-pin']), save: () => {} } }
+    })
+    namespace.value = 'b'
+    await nextTick()
+    fail(new Error('down'))
+    await slow.catch(() => undefined)
+    await nextTick()
+    expect(pins.ids.value).toEqual(['b-pin'])
+  })
+
+  it('reports whether pins are on', () => {
+    expect(setup(() => false).enabled.value).toBe(false)
+    expect(setup(() => ({ storage: memory() })).enabled.value).toBe(true)
+  })
+})
+
+describe('editStoredPins', () => {
+  it('does nothing when pins are off', () => {
+    const edit = vi.fn((ids: readonly string[]) => ids)
+    editStoredPins(false, edit)
+    expect(edit).not.toHaveBeenCalled()
+  })
+
+  it('edits the stored list and saves the result', () => {
+    const storage = memory(['a'])
+    editStoredPins({ storage }, (ids) => [...ids, 'b'])
+    expect(storage.saved).toEqual([['a', 'b']])
+  })
+
+  it('saves nothing when the edit returns the same list', () => {
+    const storage = memory(['a'])
+    editStoredPins({ storage }, (ids) => ids)
+    expect(storage.saved).toEqual([])
+  })
+
+  it('waits for an async load before editing', async () => {
+    const load = deferred()
+    const saved: (readonly string[])[] = []
+    editStoredPins({ storage: { load: () => load.promise, save: (ids) => void saved.push(ids) } }, (ids) => [
+      ...ids,
+      'new',
+    ])
+    expect(saved).toEqual([])
+    load.resolve(['old'])
+    await load.promise
+    await Promise.resolve()
+    expect(saved).toEqual([['old', 'new']])
+  })
+
+  it('survives a storage whose load throws or rejects', async () => {
+    const edit = vi.fn((ids: readonly string[]) => [...ids, 'x'])
+    expect(() =>
+      editStoredPins(
+        {
+          storage: {
+            load: () => {
+              throw new Error('denied')
+            },
+            save: () => {},
+          },
+        },
+        edit,
+      ),
+    ).not.toThrow()
+    editStoredPins({ storage: { load: () => Promise.reject(new Error('down')), save: () => {} } }, edit)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(edit).not.toHaveBeenCalled()
   })
 })
