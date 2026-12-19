@@ -32,7 +32,8 @@ export const exportNames = (source) => {
 const mdxFiles = (dir) =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name)
-    if (entry.isDirectory()) return mdxFiles(path)
+    // Generated pages are gitignored and absent in CI, which runs this before the docs build.
+    if (entry.isDirectory()) return entry.name === '_generated' ? [] : mdxFiles(path)
     return /\.mdx?$/.test(entry.name) ? [path] : []
   })
 
