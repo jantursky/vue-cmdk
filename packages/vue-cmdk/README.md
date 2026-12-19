@@ -24,7 +24,7 @@ Arrow keys wrap, Enter runs the selected command, and ⌘/Ctrl+Enter runs its al
 
 The markup follows the WAI-ARIA combobox and listbox pattern. Focus stays inside the dialog while it's open and goes back where it was when it closes, and a live region announces the result count.
 
-There are no runtime dependencies (Vue is a peer dependency), and the whole entry is about 14 kB minified and gzipped (about 13.5 kB when an app imports only `CommandPaletteDialog`). Nothing is styled unless you ask for it: every part has a `data-cmdk-*` hook, and there's an optional theme built on CSS variables with light and dark modes.
+There are no runtime dependencies (Vue is a peer dependency), and the whole entry is about 14.6 kB minified and gzipped (about 14.1 kB when an app imports only `CommandPaletteDialog`). Nothing is styled unless you ask for it: every part has a `data-cmdk-*` hook, and there's an optional theme built on CSS variables with light and dark modes.
 
 ## Install
 
@@ -322,21 +322,23 @@ Events: `select(command, mode)`, `error(error, command)`, `close()` (inline only
 
 ## Keyboard
 
-| key                 | action                                                              |
-| ------------------- | ------------------------------------------------------------------- |
-| ⌘K / Ctrl+K         | Open or close the palette (dialog).                                 |
-| ↑ ↓, Home End       | Move the selection. It wraps and skips disabled rows.               |
-| ↵                   | Activate the selected row.                                          |
-| ⌘↵ / Ctrl+↵         | Alternate activation, for example opening a link in a new tab.      |
-| ⌘1-9 / Ctrl+1-9     | Activate the row at that position. Add ⇧ for alternate activation.  |
-| ⇥ / ⇧⇥              | Next or previous scope.                                             |
-| ⌫ on an empty field | Go back one page, or leave an argument step.                        |
-| ⌘D / Ctrl+D         | Pin or unpin the selected row (with `pins`).                        |
-| ⇧⌦ / ⇧⌫ on a Mac    | Remove the selected row from recents, in the Recent group only.     |
-| Esc                 | Disarm an armed row, clear the query, go back one page, then close. |
-| A command's chord   | With `bind-shortcuts`, run that command while the dialog is closed. |
+| key                 | action                                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| ⌘K / Ctrl+K         | Open or close the palette (dialog).                                                                  |
+| ↑ ↓, Home End       | Move the selection. It wraps and skips disabled rows.                                                |
+| ↵                   | Activate the selected row.                                                                           |
+| ⌘↵ / Ctrl+↵         | Alternate activation, for example opening a link in a new tab.                                       |
+| ⌘1-9 / Ctrl+1-9     | Activate the row at that position. Add ⇧ for alternate activation.                                   |
+| ⇥ / ⇧⇥              | Next or previous scope.                                                                              |
+| ⌫ on an empty field | Go back one page, or leave an argument step.                                                         |
+| ⌘D / Ctrl+D         | Pin or unpin the selected row (with `pins`).                                                         |
+| ⇧⌦ / ⇧⌫ on a Mac    | Remove the selected row from recents, in the Recent group only.                                      |
+| Ctrl+N / Ctrl+J     | Move the selection down, with `vim-bindings` on.                                                     |
+| Ctrl+P / Ctrl+K     | Move the selection up, with `vim-bindings` on. Ctrl+K no longer toggles the dialog while it is open. |
+| Esc                 | Disarm an armed row, clear the query, go back one page, then close.                                  |
+| A command's chord   | With `bind-shortcuts`, run that command while the dialog is closed.                                  |
 
-Change the dialog's shortcut with `hotkey`, for example `hotkey="mod+shift+p"` or `hotkey="alt+space"`. Modifiers are `mod` (⌘ on a Mac, Ctrl elsewhere), `ctrl`, `meta`, `alt` and `shift`, and they must match exactly. Shortcuts with ⌥ work on a Mac too, even though ⌥ changes the character a key types there. For several shortcuts at once, set `:hotkey="false"` and call `useHotkey` with `parseChord` and `matchesChord`. To open the palette from code, set `v-model:open`, or call `show()`, `hide()` or `toggle()` on a template ref.
+Change the dialog's shortcut with `hotkey`, for example `hotkey="mod+shift+p"` or `hotkey="alt+space"`. Modifiers are `mod` (⌘ on a Mac, Ctrl elsewhere), `ctrl`, `meta`, `alt` and `shift`, and they must match exactly. Shortcuts with ⌥ work on a Mac too, even though ⌥ changes the character a key types there. For several shortcuts at once, set `:hotkey="false"` and call `useHotkey` with `parseChord` and `matchesChord`. To open the palette from code, set `v-model:open`, or call `show()`, `hide()` or `toggle()` on a template ref. `show({ page, scope, query })` opens it at a page, scope or query.
 
 ## Theming
 

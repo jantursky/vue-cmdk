@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, provide, toRef, useTemplateRef, watch } from 'vue'
 
-import { useCommandPalette } from '../composables/useCommandPalette'
+import { useCommandPalette, type PaletteStart } from '../composables/useCommandPalette'
 import { COMMAND_PALETTE_KEY } from '../context'
 import { isApplePlatform } from '../core/keys'
 import type { RankedRow } from '../core/types'
@@ -20,6 +20,8 @@ const emit = defineEmits<CommandPaletteEmits>()
 defineSlots<CommandPaletteSlots>()
 
 const query = defineModel<string>('query', { default: '' })
+// Undefined until the user or the parent sets it, which keeps the palette uncontrolled.
+const highlighted = defineModel<string | null | undefined>('selected')
 
 const palette = useCommandPalette({
   commands: () => props.commands,
@@ -43,6 +45,10 @@ const palette = useCommandPalette({
   onError: (error, command) => emit('error', error, command),
   onClose: () => emit('close'),
   onNoResults: (needle, scope) => emit('no-results', needle, scope),
+  selected: highlighted,
+  autoSelect: () => props.autoSelect,
+  defaultSelected: props.defaultSelected,
+  vimBindings: () => props.vimBindings,
 })
 
 provide(COMMAND_PALETTE_KEY, palette)
@@ -142,6 +148,9 @@ defineExpose({
   unpin: palette.unpin,
   togglePin: palette.togglePin,
   palette,
+  show: (start?: PaletteStart): void => {
+    if (start !== undefined) void palette.showAt(start)
+  },
 })
 </script>
 

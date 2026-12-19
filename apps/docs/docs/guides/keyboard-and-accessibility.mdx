@@ -5,23 +5,39 @@ description: Every key the palette handles, and how it works with screen readers
 
 ## Keys
 
-| key                 | action                                                               |
-| ------------------- | -------------------------------------------------------------------- |
-| ⌘K / Ctrl+K         | Open or close the palette (dialog).                                  |
-| `/`                 | Open the palette when focus isn't in a field (with `open-on-slash`). |
-| ↑ ↓, Home End       | Move the selection. It wraps and skips disabled rows.                |
-| ↵                   | Activate the selected row.                                           |
-| ⌘↵ / Ctrl+↵         | Alternate activation, for example opening a link in a new tab.       |
-| ⌘1-9 / Ctrl+1-9     | Activate the row at that position. Add ⇧ for alternate activation.   |
-| ⇥ / ⇧⇥              | Next or previous scope.                                              |
-| ⌫ on an empty field | Go back one page, or leave an argument step.                         |
-| ⇧⌦ / ⇧⌫ on Apple    | Remove the selected row from recents, in the Recent group only.      |
-| ⌘D / Ctrl+D         | Pin or unpin the selected row (with `pins`).                         |
-| Esc                 | Disarm an armed row, clear the query, go back one page, then close.  |
+| key                 | action                                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ⌘K / Ctrl+K         | Open or close the palette (dialog).                                                                                         |
+| `/`                 | Open the palette when focus isn't in a field (with `open-on-slash`).                                                        |
+| ↑ ↓, Home End       | Move the selection. It wraps and skips disabled rows.                                                                       |
+| ↵                   | Activate the selected row.                                                                                                  |
+| ⌘↵ / Ctrl+↵         | Alternate activation, for example opening a link in a new tab.                                                              |
+| ⌘1-9 / Ctrl+1-9     | Activate the row at that position. Add ⇧ for alternate activation.                                                          |
+| ⇥ / ⇧⇥              | Next or previous scope.                                                                                                     |
+| ⌫ on an empty field | Go back one page, or leave an argument step.                                                                                |
+| ⇧⌦ / ⇧⌫ on Apple    | Remove the selected row from recents, in the Recent group only.                                                             |
+| ⌘D / Ctrl+D         | Pin or unpin the selected row (with `pins`).                                                                                |
+| Esc                 | Disarm an armed row, clear the query, go back one page, then close.                                                         |
+| Ctrl+N / Ctrl+J     | Move the selection down, with `vim-bindings` on.                                                                            |
+| Ctrl+P / Ctrl+K     | Move the selection up, with `vim-bindings` on. In the dialog, Ctrl+K moves up instead of closing while the palette is open. |
 
 The dialog's shortcut is set with `hotkey`, using `mod` for ⌘ on Apple platforms and Ctrl elsewhere: `hotkey="mod+shift+p"`. [Opening the palette](/guides/opening-the-palette) covers the syntax, Option shortcuts on a Mac, several shortcuts at once, and opening from code. Quick-select digits come from the physical key, so they work on keyboard layouts where the digits need Shift. Turn them off with `:quick-select="false"`.
 
 Keys are ignored while an input method editor is composing text, so typing Japanese or Chinese into the field doesn't trigger Enter or the arrows.
+
+The Ctrl movement keys are off by default, because browsers use Ctrl+N for a new window and Ctrl+P for printing, and Ctrl+K is the dialog's shortcut on Windows and Linux. Turn them on with `vim-bindings`. In the dialog, Ctrl+K then moves the selection up while the palette is open, and only opens or closes it from outside. A browser may still take a key before the page sees it.
+
+## The highlighted row
+
+The highlighted row is the one Enter runs. Read it and set it from outside with `v-model:selected`, which holds the command's `id`, or `null` for none:
+
+```vue
+<CommandPalette v-model:selected="highlighted" :commands="commands" />
+```
+
+Setting it moves the highlight and scrolls the row into view. An id that isn't listed highlights nothing and raises no error. Every move writes back to the model, whether it came from a key, the pointer or a change to the list.
+
+Two props shape the starting highlight. `default-selected` names the row to highlight when the palette opens, if it is listed and enabled. `auto-select="none"` leaves nothing highlighted after the query, scope or page changes, until the user moves. Enter does nothing while no row is highlighted. The default, `first`, highlights the first enabled row, as before.
 
 ## Screen readers
 

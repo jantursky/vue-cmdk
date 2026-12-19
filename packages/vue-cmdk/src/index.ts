@@ -13,6 +13,7 @@ export {
   useCommandPalette,
   type EscapeOutcome,
   type OpenPage,
+  type PaletteStart,
   type UseCommandPaletteOptions,
   type UseCommandPaletteReturn,
 } from './composables/useCommandPalette'

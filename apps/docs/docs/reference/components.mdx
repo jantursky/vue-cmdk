@@ -7,24 +7,28 @@ description: Props, events, slots and labels for CommandPalette and CommandPalet
 
 ## Props
 
-| prop            | default           |                                                                                                         |
-| --------------- | ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `commands`      | `[]`              | The root list. See [Commands](/guides/commands).                                                        |
-| `scopes`        | `[]`              | See [Scopes](/guides/scopes).                                                                           |
-| `group-order`   | declaration order | Heading order for an empty query.                                                                       |
-| `max-results`   | `40`              | The total number of rows drawn for a non-empty query.                                                   |
-| `filter`        | built-in          | See [Search](/guides/search#a-custom-matcher).                                                          |
-| `results`       | none              | Commands matched elsewhere, listed after the local matches. See [Remote search](/guides/remote-search). |
-| `searching`     | `false`           | Shows the loading state, not the empty one, while `results` are on the way.                             |
-| `recents`       | `true`            | `false`, `true`, or `RecentsOptions`.                                                                   |
-| `pins`          | `false`           | `false`, `true`, or `PinsOptions`. See [Pins](/guides/pins).                                            |
-| `quick-select`  | `true`            | ⌘/Ctrl+1-9.                                                                                             |
-| `show-detail`   | `false`           | The band below the list that describes the selected row.                                                |
-| `labels`        | English           | Every built-in string. Pass any subset of `PaletteLabels`.                                              |
-| `navigate`      | `location.href`   | A router hook for `link` commands.                                                                      |
-| `chord`         | dialog: `hotkey`  | The chord printed in the footer. `false` hides it.                                                      |
-| `autofocus`     | `true`            | Focus the field on mount.                                                                               |
-| `v-model:query` | `''`              | The text in the field.                                                                                  |
+| prop               | default           |                                                                                                                             |
+| ------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `commands`         | `[]`              | The root list. See [Commands](/guides/commands).                                                                            |
+| `scopes`           | `[]`              | See [Scopes](/guides/scopes).                                                                                               |
+| `group-order`      | declaration order | Heading order for an empty query.                                                                                           |
+| `max-results`      | `40`              | The total number of rows drawn for a non-empty query.                                                                       |
+| `filter`           | built-in          | See [Search](/guides/search#a-custom-matcher).                                                                              |
+| `results`          | none              | Commands matched elsewhere, listed after the local matches. See [Remote search](/guides/remote-search).                     |
+| `searching`        | `false`           | Shows the loading state, not the empty one, while `results` are on the way.                                                 |
+| `recents`          | `true`            | `false`, `true`, or `RecentsOptions`.                                                                                       |
+| `pins`             | `false`           | `false`, `true`, or `PinsOptions`. See [Pins](/guides/pins).                                                                |
+| `quick-select`     | `true`            | ⌘/Ctrl+1-9.                                                                                                                 |
+| `show-detail`      | `false`           | The band below the list that describes the selected row.                                                                    |
+| `labels`           | English           | Every built-in string. Pass any subset of `PaletteLabels`.                                                                  |
+| `navigate`         | `location.href`   | A router hook for `link` commands.                                                                                          |
+| `chord`            | dialog: `hotkey`  | The chord printed in the footer. `false` hides it.                                                                          |
+| `autofocus`        | `true`            | Focus the field on mount.                                                                                                   |
+| `v-model:query`    | `''`              | The text in the field.                                                                                                      |
+| `v-model:selected` | none              | The highlighted command's `id`, or `null` for none. See [Keyboard](/guides/keyboard-and-accessibility#the-highlighted-row). |
+| `auto-select`      | `'first'`         | `'none'` leaves nothing highlighted until the user moves.                                                                   |
+| `default-selected` | none              | The `id` highlighted when the palette opens, if listed and enabled. Applied when `v-model:selected` is unset or `null`.     |
+| `vim-bindings`     | `false`           | Ctrl+N/J move down and Ctrl+P/K move up. See [Keyboard](/guides/keyboard-and-accessibility#keys).                           |
 
 ### Dialog only
 
@@ -40,14 +44,15 @@ description: Props, events, slots and labels for CommandPalette and CommandPalet
 
 ## Events
 
-| event          | payload          | when                                                     |
-| -------------- | ---------------- | -------------------------------------------------------- |
-| `select`       | `command, mode`  | An action or link was activated.                         |
-| `error`        | `error, command` | `perform` or a page loader threw or rejected.            |
-| `close`        |                  | Inline only: the palette asked to close (Escape, a run). |
-| `no-results`   | `query, scope`   | A query matched nothing. See below.                      |
-| `update:open`  | `boolean`        | Dialog only: the dialog opened or closed itself.         |
-| `update:query` | `string`         | The query changed.                                       |
+| event             | payload          | when                                                     |
+| ----------------- | ---------------- | -------------------------------------------------------- |
+| `select`          | `command, mode`  | An action or link was activated.                         |
+| `error`           | `error, command` | `perform` or a page loader threw or rejected.            |
+| `close`           |                  | Inline only: the palette asked to close (Escape, a run). |
+| `no-results`      | `query, scope`   | A query matched nothing. See below.                      |
+| `update:open`     | `boolean`        | Dialog only: the dialog opened or closed itself.         |
+| `update:query`    | `string`         | The query changed.                                       |
+| `update:selected` | `string \| null` | The highlighted command changed.                         |
 
 `mode` is `'primary'` or `'alternate'`.
 
@@ -64,10 +69,10 @@ description: Props, events, slots and labels for CommandPalette and CommandPalet
 
 Reach these through a template ref.
 
-| component              | exposes                                                                                                                                                                                                  |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CommandPalette`       | `focus()`, `reset()`, `back()`, `move(step)`, `activate(row)`, `arm(command)`, `forgetRecent(id)`, `clearRecents()`, `pin(id)`, `unpin(id)`, `togglePin(id)`, and `palette`, the full composable return. |
-| `CommandPaletteDialog` | `show()`, `hide()`, `toggle()`, `focus()`, `forgetRecent(id)`, `clearRecents()`, `pin(id)`, `unpin(id)`, `togglePin(id)`.                                                                                |
+| component              | exposes                                                                                                                                                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CommandPalette`       | `focus()`, `show(start?)`, `reset()`, `back()`, `move(step)`, `activate(row)`, `arm(command)`, `forgetRecent(id)`, `clearRecents()`, `pin(id)`, `unpin(id)`, `togglePin(id)`, and `palette`, the full composable return. |
+| `CommandPaletteDialog` | `show(start?)`, `hide()`, `toggle()`, `focus()`, `forgetRecent(id)`, `clearRecents()`, `pin(id)`, `unpin(id)`, `togglePin(id)`.                                                                                          |
 
 The dialog's recents and pin methods work while it's closed too. They write straight to the configured storage, and the next open shows the result.
 

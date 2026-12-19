@@ -18,7 +18,7 @@ import {
 
 import { followLink } from '../core/activate'
 import { isDev } from '../core/dev'
-import { isApplePlatform, isModOnly } from '../core/keys'
+import { isApplePlatform, isModOnly, vimMove } from '../core/keys'
 import { DEFAULT_LABELS, fillLabel, resultsLabel } from '../core/labels'
 import { buildList } from '../core/list'
 import { drawRow } from '../core/match'
@@ -87,6 +87,28 @@ export interface UseCommandPaletteOptions {
    * with the query (scope prefix removed) and the scope in force.
    */
   readonly onNoResults?: (query: string, scope: string | null) => void
+  /**
+   * The highlighted command's id, or `null` for none. Writable: every change of the
+   * highlight is written to it, and setting it highlights that row, or none if it is
+   * not listed. Leave it out to track the highlight internally.
+   */
+  readonly selected?: Ref<string | null | undefined>
+  /** `first` (default) highlights the first enabled row after a reset; `none` waits for the user to move. */
+  readonly autoSelect?: MaybeRefOrGetter<'first' | 'none' | undefined>
+  /** Id highlighted when the palette opens, if it is listed and enabled. Applied when the highlight is unset or `null`. */
+  readonly defaultSelected?: string
+  /** Ctrl+N and Ctrl+J move down, Ctrl+P and Ctrl+K move up. Default off. */
+  readonly vimBindings?: MaybeRefOrGetter<boolean | undefined>
+}
+
+/** Where `showAt` opens the palette. Unknown ids and scopes are ignored. */
+export interface PaletteStart {
+  /** A page command's id. Its children open as the first page, so `scope` is not applied. */
+  readonly page?: string
+  /** A scope's id, which becomes the active chip. */
+  readonly scope?: string
+  /** The text the field starts with. */
+  readonly query?: string
 }
 
 export type EscapeOutcome = 'cleared' | 'popped' | 'closed'
@@ -135,6 +157,8 @@ export interface UseCommandPaletteReturn {
   readonly back: () => boolean
   readonly escape: () => EscapeOutcome
   readonly reset: () => void
+  /** Resets, then opens at the given page, scope and query. Resolves once a page has loaded. */
+  readonly showAt: (start?: PaletteStart) => Promise<void>
   readonly close: () => void
   /** Selects the command's row and arms it, as a first activation of a `confirm` command does. False when it isn't listed. */
   readonly arm: (command: Command) => boolean
@@ -192,7 +216,9 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
   const scope = ref<ScopeChoice>(null)
   const pages = shallowRef<readonly OpenPage[]>([])
   const pageLoading = ref(false)
-  const cursor = ref(0)
+  // Where the cursor rests after a reset: the first row, or no row with `autoSelect: 'none'`.
+  const restingCursor = (): number => (toValue(options.autoSelect) === 'none' ? -1 : 0)
+  const cursor = ref(restingCursor())
   // The raw states. `armed` and `argumentCommand` below are what the rest reads.
   const armedState = shallowRef<Command | null>(null)
   const argumentState = shallowRef<ActionCommand | null>(null)
@@ -219,7 +245,7 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
   watch(
     () => rootCommands.value.map((command) => command.id).join('\n'),
     () => {
-      cursor.value = 0
+      cursor.value = restingCursor()
     },
   )
 
@@ -318,8 +344,36 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
   const notice = shallowRef<{ text: string; list: PaletteList } | null>(null)
 
   watch([query, () => list.value.scope, () => pages.value.length], () => {
-    cursor.value = 0
+    cursor.value = restingCursor()
   })
+
+  // The highlight as an id, which is what callers see. The cursor is an index, which goes
+  // stale when the list re-ranks, so the two are kept in step in both directions.
+  const highlight = options.selected ?? ref<string | null | undefined>(undefined)
+  watch(
+    () => selected.value?.command.id ?? null,
+    (id) => {
+      if (highlight.value !== id) highlight.value = id
+    },
+    { flush: 'sync' },
+  )
+  watch(
+    highlight,
+    (id) => {
+      if (id === undefined) return
+      if (id === (selected.value?.command.id ?? null)) return
+      cursor.value = id === null ? -1 : reachable.value.findIndex((row) => row.command.id === id)
+    },
+    { flush: 'sync', immediate: true },
+  )
+  // Applied on every open: the dialog mounts the palette per open, and a `null` model means nothing is set yet.
+  if (options.defaultSelected !== undefined && (highlight.value === undefined || highlight.value === null)) {
+    const index = reachable.value.findIndex((row) => row.command.id === options.defaultSelected)
+    if (index !== -1) {
+      cursor.value = index
+      highlight.value = options.defaultSelected
+    }
+  }
 
   // Only the selected row can be armed, so moving the selection disarms it as well.
   const armed = computed(() =>
@@ -349,6 +403,10 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
   const move = (step: number): void => {
     const count = reachable.value.length
     if (count === 0) return
+    if (selectedIndex.value === -1) {
+      cursor.value = step > 0 ? 0 : count - 1
+      return
+    }
     cursor.value = (((selectedIndex.value + step) % count) + count) % count
   }
 
@@ -372,7 +430,7 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
     pages.value = []
     query.value = ''
     scope.value = null
-    cursor.value = 0
+    cursor.value = restingCursor()
     armedState.value = null
     argumentState.value = null
   }
@@ -445,7 +503,7 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
     if (command.kind === 'action' && command.argument !== undefined && argumentState.value !== command) {
       argumentState.value = command
       query.value = command.argument.initial ?? ''
-      cursor.value = 0
+      cursor.value = restingCursor()
       return
     }
     if (command.confirm !== undefined && command.confirm !== false && armed.value !== command) {
@@ -477,7 +535,7 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
   const narrow = (next: ScopeChoice): void => {
     query.value = withoutScopePrefix(query.value, scopes.value)
     scope.value = next
-    cursor.value = 0
+    cursor.value = restingCursor()
   }
 
   const cycleScope = (step: number): void => {
@@ -559,6 +617,12 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
 
   const onFieldKeydown = (event: KeyboardEvent): void => {
     if (composing(event)) return
+    const vim = vimMove(event)
+    if (vim !== null && toValue(options.vimBindings) === true) {
+      event.preventDefault()
+      move(vim === 'down' ? 1 : -1)
+      return
+    }
     switch (event.key) {
       case 'ArrowDown':
       case 'ArrowUp':
@@ -703,6 +767,25 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
     return count === 0 ? labels.value.empty : resultsLabel(labels.value, count)
   })
 
+  const showAt = async (start: PaletteStart = {}): Promise<void> => {
+    reset()
+    const command =
+      start.page === undefined
+        ? undefined
+        : rootCommands.value.find(
+            (candidate): candidate is PageCommand => candidate.kind === 'page' && candidate.id === start.page,
+          )
+    if (start.page !== undefined && command === undefined && isDev()) {
+      console.warn(`[vue-cmdk] showAt: no page command with id "${start.page}". The palette opens at the root.`)
+    }
+    if (command !== undefined) {
+      await openPage(command)
+    } else if (start.scope !== undefined && scopes.value.some((candidate) => candidate.id === start.scope)) {
+      scope.value = start.scope
+    }
+    if (start.query !== undefined) query.value = start.query
+  }
+
   return {
     query,
     scope,
@@ -733,6 +816,7 @@ export const useCommandPalette = (options: UseCommandPaletteOptions): UseCommand
     back,
     escape,
     reset,
+    showAt,
     close,
     arm,
     confirmPrompt,

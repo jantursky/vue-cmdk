@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, useTemplateRef, watch } from 'vue'
 
+import type { PaletteStart } from '../composables/useCommandPalette'
 import { useCommandShortcuts } from '../composables/useCommandShortcuts'
 import { useFocusTrap } from '../composables/useFocusTrap'
 import { useHotkey } from '../composables/useHotkey'
@@ -10,7 +11,7 @@ import { useScrollLock } from '../composables/useScrollLock'
 import { useVisualViewport } from '../composables/useVisualViewport'
 import { followLink } from '../core/activate'
 import { isDev } from '../core/dev'
-import { chordId, isEditableTarget, matchesChord, parseChord } from '../core/keys'
+import { chordId, isEditableTarget, matchesChord, parseChord, vimMove } from '../core/keys'
 import { DEFAULT_LABELS } from '../core/labels'
 import { addPin, removePin, togglePin } from '../core/pins'
 import { forgetRecent } from '../core/recents'
@@ -45,6 +46,7 @@ defineSlots<CommandPaletteSlots>()
 // Without a bound `v-model:open`, defineModel keeps local state, so the dialog also works uncontrolled.
 const open = defineModel<boolean>('open', { default: false })
 const query = defineModel<string>('query', { default: '' })
+const highlighted = defineModel<string | null | undefined>('selected')
 
 const overlay = useTemplateRef<HTMLElement>('overlay')
 const panel = useTemplateRef<HTMLElement>('panel')
@@ -57,6 +59,7 @@ const palette = useTemplateRef<{
   pin: (id: string) => void
   unpin: (id: string) => void
   togglePin: (id: string) => void
+  show: (start?: PaletteStart) => void
 }>('palette')
 
 const paletteProps = computed<CommandPaletteProps>(() => ({
@@ -75,6 +78,9 @@ const paletteProps = computed<CommandPaletteProps>(() => ({
   navigate: props.navigate,
   chord: props.chord ?? props.hotkey,
   autofocus: props.autofocus,
+  autoSelect: props.autoSelect,
+  defaultSelected: props.defaultSelected,
+  vimBindings: props.vimBindings,
 }))
 
 const label = computed(() => props.labels?.dialog ?? DEFAULT_LABELS.dialog)
@@ -98,7 +104,9 @@ watch(open, (value) => {
  * opens a layer and is ignored by it would mean two different things.
  */
 useHotkey((event) => {
-  if (chord.value !== null && matchesChord(chord.value, event)) {
+  // With vim bindings on, Ctrl+K moves the highlight up while the palette is open, so it does not close it.
+  const vimUp = props.vimBindings && open.value && vimMove(event) === 'up'
+  if (chord.value !== null && !vimUp && matchesChord(chord.value, event)) {
     event.preventDefault()
     open.value = !open.value
     return
@@ -180,7 +188,11 @@ const onBackdrop = (): void => {
 // The open palette owns the live list. While closed nothing is mounted, so storage is
 // edited directly, and the next open loads the result.
 defineExpose({
-  show: () => (open.value = true),
+  show: (start?: PaletteStart): void => {
+    open.value = true
+    // The palette mounts with the dialog, so the start state is applied once it exists.
+    if (start !== undefined) void nextTick(() => palette.value?.show(start))
+  },
   hide: () => (open.value = false),
   toggle: () => (open.value = !open.value),
   focus: () => palette.value?.focus(),
@@ -216,6 +228,7 @@ defineExpose({
           ref="palette"
           v-bind="paletteProps"
           v-model:query="query"
+          v-model:selected="highlighted"
           @select="(command, mode) => emit('select', command, mode)"
           @error="(error, command) => emit('error', error, command)"
           @no-results="(needle, scope) => emit('no-results', needle, scope)"

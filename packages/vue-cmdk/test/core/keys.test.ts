@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatChord, isEditableTarget, matchesChord, parseChord, shortcutCaps } from '../../src/core/keys'
+import { formatChord, isEditableTarget, matchesChord, parseChord, shortcutCaps, vimMove } from '../../src/core/keys'
 
 const key = (
   k: string,
@@ -87,5 +87,25 @@ describe('isEditableTarget', () => {
     expect(isEditableTarget(div)).toBe(true)
     expect(isEditableTarget(document.createElement('button'))).toBe(false)
     expect(isEditableTarget(null)).toBe(false)
+  })
+})
+
+describe('vimMove', () => {
+  it('maps Ctrl+N and Ctrl+J down, Ctrl+P and Ctrl+K up', () => {
+    expect(vimMove(key('n', { ctrlKey: true, code: 'KeyN' }))).toBe('down')
+    expect(vimMove(key('j', { ctrlKey: true, code: 'KeyJ' }))).toBe('down')
+    expect(vimMove(key('p', { ctrlKey: true, code: 'KeyP' }))).toBe('up')
+    expect(vimMove(key('k', { ctrlKey: true, code: 'KeyK' }))).toBe('up')
+  })
+
+  it('ignores the same letters without Ctrl, or with extra modifiers', () => {
+    expect(vimMove(key('n', { code: 'KeyN' }))).toBeNull()
+    expect(vimMove(key('n', { ctrlKey: true, shiftKey: true, code: 'KeyN' }))).toBeNull()
+    expect(vimMove(key('n', { ctrlKey: true, altKey: true, code: 'KeyN' }))).toBeNull()
+    expect(vimMove(key('n', { ctrlKey: true, metaKey: true, code: 'KeyN' }))).toBeNull()
+  })
+
+  it('ignores other keys with Ctrl', () => {
+    expect(vimMove(key('a', { ctrlKey: true, code: 'KeyA' }))).toBeNull()
   })
 })

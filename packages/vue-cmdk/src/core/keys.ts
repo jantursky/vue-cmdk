@@ -92,6 +92,24 @@ export const matchesChord = (chord: Chord, event: KeyLike): boolean =>
   event.altKey === chord.alt &&
   event.shiftKey === chord.shift
 
+/**
+ * The vim-style movement keys: Ctrl+N and Ctrl+J down, Ctrl+P and Ctrl+K up. Only the
+ * bare Ctrl chord counts, so Shift, Alt and Meta combinations keep their own meaning.
+ */
+export const vimMove = (event: KeyLike): 'down' | 'up' | null => {
+  if (!event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return null
+  switch (event.key.toLowerCase()) {
+    case 'n':
+    case 'j':
+      return 'down'
+    case 'p':
+    case 'k':
+      return 'up'
+    default:
+      return null
+  }
+}
+
 /** Cmd on Apple platforms, Ctrl elsewhere, nothing else held. */
 export const isModOnly = (event: KeyLike, apple = isApplePlatform()): boolean =>
   (apple ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey) && !event.altKey

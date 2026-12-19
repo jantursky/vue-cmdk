@@ -13,28 +13,32 @@ const palette = useCommandPalette({ commands, scopes, onSelect: (command) => con
 
 Options marked "ref or getter" accept a plain value, a `ref`, or a getter function, and stay reactive.
 
-The options object is typed `UseCommandPaletteOptions`, and the value returned is `UseCommandPaletteReturn`. `escape()` resolves to an `EscapeOutcome`, one of `'cleared'`, `'popped'` or `'closed'`. Each entry of `pages` is an `OpenPage`, with its `command` and its `items`.
+The options object is typed `UseCommandPaletteOptions`, and the value returned is `UseCommandPaletteReturn`. `escape()` resolves to an `EscapeOutcome`, one of `'cleared'`, `'popped'` or `'closed'`. Each entry of `pages` is an `OpenPage`, with its `command` and its `items`. The argument of `showAt` is a `PaletteStart`.
 
-| option        | type                                       | notes                                                                        |
-| ------------- | ------------------------------------------ | ---------------------------------------------------------------------------- |
-| `commands`    | `Command[]`, ref or getter                 | Default `[]`. Listed before the registry's commands.                         |
-| `registry`    | `CommandRegistry`                          | Commands contributed by mounted components, listed after `commands`.         |
-| `scopes`      | `Scope[]`, ref or getter                   |                                                                              |
-| `groupOrder`  | `string[]`, ref or getter                  | Heading order for the empty query.                                           |
-| `maxResults`  | `number`, ref or getter                    | Default `40`.                                                                |
-| `filter`      | `FilterFn` or a ref of one                 | A getter isn't accepted here, since a filter is itself a function.           |
-| `results`     | `Command[]`, ref or getter                 | Commands matched elsewhere, listed after the local matches on the root page. |
-| `searching`   | `boolean`, ref or getter                   | Keeps `loading` true, instead of the empty state, while no row is listed.    |
-| `recents`     | `RecentsOptions \| boolean`, ref or getter | Default `true`.                                                              |
-| `pins`        | `PinsOptions \| boolean`, ref or getter    | Default `false`.                                                             |
-| `quickSelect` | `boolean`, ref or getter                   | Default `true`.                                                              |
-| `labels`      | `Partial<PaletteLabels>`, ref or getter    |                                                                              |
-| `query`       | `Ref<string>`                              | Bring your own query state, for example from `defineModel`.                  |
-| `navigate`    | `(href) => void`                           | Router hook for `link` commands.                                             |
-| `onSelect`    | `(command, mode) => void`                  |                                                                              |
-| `onError`     | `(error, command) => void`                 |                                                                              |
-| `onClose`     | `() => void`                               | Called when the palette asks to close.                                       |
-| `onNoResults` | `(query, scope) => void`                   | A query matched nothing for 500 ms, or at close. Once per query.             |
+| option            | type                                       | notes                                                                                                           |
+| ----------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `commands`        | `Command[]`, ref or getter                 | Default `[]`. Listed before the registry's commands.                                                            |
+| `registry`        | `CommandRegistry`                          | Commands contributed by mounted components, listed after `commands`.                                            |
+| `scopes`          | `Scope[]`, ref or getter                   |                                                                                                                 |
+| `groupOrder`      | `string[]`, ref or getter                  | Heading order for the empty query.                                                                              |
+| `maxResults`      | `number`, ref or getter                    | Default `40`.                                                                                                   |
+| `filter`          | `FilterFn` or a ref of one                 | A getter isn't accepted here, since a filter is itself a function.                                              |
+| `results`         | `Command[]`, ref or getter                 | Commands matched elsewhere, listed after the local matches on the root page.                                    |
+| `searching`       | `boolean`, ref or getter                   | Keeps `loading` true, instead of the empty state, while no row is listed.                                       |
+| `recents`         | `RecentsOptions \| boolean`, ref or getter | Default `true`.                                                                                                 |
+| `pins`            | `PinsOptions \| boolean`, ref or getter    | Default `false`.                                                                                                |
+| `quickSelect`     | `boolean`, ref or getter                   | Default `true`.                                                                                                 |
+| `labels`          | `Partial<PaletteLabels>`, ref or getter    |                                                                                                                 |
+| `query`           | `Ref<string>`                              | Bring your own query state, for example from `defineModel`.                                                     |
+| `navigate`        | `(href) => void`                           | Router hook for `link` commands.                                                                                |
+| `onSelect`        | `(command, mode) => void`                  |                                                                                                                 |
+| `onError`         | `(error, command) => void`                 |                                                                                                                 |
+| `onClose`         | `() => void`                               | Called when the palette asks to close.                                                                          |
+| `onNoResults`     | `(query, scope) => void`                   | A query matched nothing for 500 ms, or at close. Once per query.                                                |
+| `selected`        | `Ref<string \| null \| undefined>`         | The highlighted command's `id`. Writable. Leave it out to track the highlight internally.                       |
+| `autoSelect`      | `'first' \| 'none'`, ref or getter         | Default `'first'`. `'none'` leaves nothing highlighted until the user moves.                                    |
+| `defaultSelected` | `string`                                   | The `id` highlighted when the palette opens, if listed and enabled. Applied when `selected` is unset or `null`. |
+| `vimBindings`     | `boolean`, ref or getter                   | Ctrl+N/J move down, Ctrl+P/K move up. Default `false`.                                                          |
 
 ### State
 
@@ -74,6 +78,7 @@ The options object is typed `UseCommandPaletteOptions`, and the value returned i
 | `arm(command)`                          | Selects the command's row and arms it. Returns `false` when it isn't listed.                                                                                                       |
 | `pin(id)`, `unpin(id)`, `togglePin(id)` | Change the pinned ids, announce the change and save. They do nothing while pins are off.                                                                                           |
 | `reset()`                               | Back to the root with an empty query.                                                                                                                                              |
+| `showAt(start?)`                        | Resets, then opens at a `PaletteStart`: a page `id`, a scope `id` and a `query`. Unknown ids are ignored. Returns a promise that resolves once a page has loaded.                  |
 | `close()`                               | Resets and calls `onClose`.                                                                                                                                                        |
 | `forgetRecent(id)`                      | Removes one command from recents and saves.                                                                                                                                        |
 | `clearRecents()`                        | Removes every recent of the current namespace and saves.                                                                                                                           |

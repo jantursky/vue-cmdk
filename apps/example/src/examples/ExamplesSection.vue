@@ -11,6 +11,8 @@ import minimalSource from './MinimalExample.vue?raw'
 import SlotsExample from './SlotsExample.vue'
 import slotsSource from './SlotsExample.vue?raw'
 import storedPicksSource from './StoredPicks.vue?raw'
+import ThemePreviewExample from './ThemePreviewExample.vue'
+import themePreviewSource from './ThemePreviewExample.vue?raw'
 import TerminalExample from './TerminalExample.vue'
 import terminalSource from './TerminalExample.vue?raw'
 import ThemedExample from './ThemedExample.vue'
@@ -29,7 +31,7 @@ createApp(App).mount('#app')`
   <section class="examples" aria-labelledby="examples-title">
     <header class="examples-head">
       <p class="eyebrow">Examples</p>
-      <h2 id="examples-title" class="section-title">Seven palettes, <span class="accent">one</span> library.</h2>
+      <h2 id="examples-title" class="section-title">Eight palettes, <span class="accent">one</span> library.</h2>
       <p>
         Each example is one self-contained component. Open <em>View source</em> to read the exact file that runs on this
         page.
@@ -42,6 +44,7 @@ createApp(App).mount('#app')`
         <a href="#example-terminal">Custom CSS</a>
         <a href="#example-headless">Headless</a>
         <a href="#example-slots">Slots and options</a>
+        <a href="#example-preview">Live preview</a>
       </nav>
     </header>
 
@@ -136,6 +139,20 @@ createApp(App).mount('#app')`
           </p>
         </template>
         <SlotsExample />
+      </ExampleCard>
+
+      <ExampleCard
+        id="example-preview"
+        title="Live preview"
+        :files="[{ name: 'ThemePreviewExample.vue', code: themePreviewSource }]"
+      >
+        <template #description>
+          <p>
+            Arrow through the looks and the sample previews each one, bound with <code>v-model:selected</code>. Enter
+            keeps the look; Escape brings back the one that was there.
+          </p>
+        </template>
+        <ThemePreviewExample />
       </ExampleCard>
     </div>
   </section>

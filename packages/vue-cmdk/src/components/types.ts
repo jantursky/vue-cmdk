@@ -41,6 +41,12 @@ export interface CommandPaletteProps {
   chord?: string | false
   /** Focus the field on mount. Default true. */
   autofocus?: boolean
+  /** `first` highlights the first enabled row after a reset; `none` waits for the user to move. Default `first`. */
+  autoSelect?: 'first' | 'none'
+  /** Id of the command highlighted when the palette opens, if it is listed and enabled. Applied when `v-model:selected` is unset or `null`. */
+  defaultSelected?: string
+  /** Ctrl+N and Ctrl+J move down, Ctrl+P and Ctrl+K move up while open. Default false. */
+  vimBindings?: boolean
 }
 
 export interface CommandPaletteDialogProps extends CommandPaletteProps {
@@ -64,6 +70,8 @@ export interface CommandPaletteEmits {
   close: []
   /** A query that matched nothing, settled for 500 ms or pending at close. */
   'no-results': [query: string, scope: string | null]
+  /** The highlighted command's id, or `null`. Bind with `v-model:selected`. */
+  'update:selected': [id: string | null]
 }
 
 export interface ItemSlotProps {
@@ -101,4 +109,6 @@ export const PALETTE_DEFAULTS = {
   quickSelect: true,
   showDetail: false,
   autofocus: true,
+  autoSelect: 'first',
+  vimBindings: false,
 } as const

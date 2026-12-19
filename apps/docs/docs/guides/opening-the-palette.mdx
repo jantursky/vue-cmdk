@@ -78,7 +78,7 @@ useHotkey((event) => {
 <CommandPaletteDialog v-model:open="open" :commands="commands" />
 ```
 
-Without a `v-model`, reach the dialog through a template ref. It exposes `show()`, `hide()`, `toggle()` and `focus()`:
+Without a `v-model`, reach the dialog through a template ref. It exposes `show(start?)`, `hide()`, `toggle()` and `focus()`:
 
 ```vue
 <script setup lang="ts">
@@ -95,3 +95,19 @@ const palette = useTemplateRef<InstanceType<typeof CommandPaletteDialog>>('palet
 ```
 
 Keep a visible button either way. Many people never try a shortcut nobody told them about.
+
+## Open at a state
+
+`show()` takes an optional `PaletteStart`, so one call can open the palette at a page, in a scope, or with text already in the field:
+
+```ts
+palette.value?.show({ page: 'switch-language' }) // opens inside that page, with its breadcrumb
+palette.value?.show({ scope: 'run' }) // opens with that scope's chip active
+palette.value?.show({ query: 'theme' }) // opens with the text in the field
+```
+
+The fields combine. A `page` takes precedence over a `scope`, because a page hides the scope chips. The page must have an `id` and `children`. An unknown page id, or a scope id that doesn't exist, is ignored, and the palette opens at the root. A development build logs a warning for an unknown page. Plain `show()` opens the palette exactly as before.
+
+The inline `<CommandPalette>` exposes the same `show(start?)`. It applies the start state to the palette that is already mounted. Calling it without an argument does nothing.
+
+`PaletteStart` is exported for typing your own helpers.
