@@ -2,6 +2,25 @@
 
 All notable changes to `vue-cmdk` are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-19
+
+### Added
+
+- `v-model:selected` on `CommandPalette` and `CommandPaletteDialog` reads and sets the highlighted command's id, and `null` means no row is highlighted. `useCommandPalette` takes the same as `selected`.
+- `auto-select` (`'first'` by default, or `'none'`) decides whether the first row is highlighted when the palette opens. `default-selected` sets the id highlighted at start.
+- `show({ page, scope, query })` on the dialog and the inline palette opens the palette at a page, scope or query. The composable offers the same as `showAt(start?)`.
+- `vim-bindings` adds Ctrl+N and Ctrl+J for down, and Ctrl+P and Ctrl+K for up, to the search field. Off by default.
+- A "Live preview" card in the demo. Arrowing through the looks previews each one on the stage, Escape restores the committed look, and Enter keeps the highlighted one.
+
+### Changed
+
+- The main entry's size budget rises from 14.25 kB to 14.75 kB gzipped, because the highlight and open options add about 0.5 kB. The bundle is now about 14.6 kB.
+- With `vim-bindings` on, Ctrl+K moves the selection up while the dialog is open instead of closing it. Ctrl+K still opens the dialog when it is closed.
+
+### Fixed
+
+- `default-selected` applies when the palette opens even while `v-model:selected` is `null`. Before, a `null` model blocked it.
+
 ## [1.7.0] - 2026-12-19
 
 ### Added
@@ -140,6 +159,7 @@ The first version.
 - Replaceable labels for every built-in string.
 - An optional theme at `vue-cmdk-palette/style.css`, built on `--cmdk-*` variables, with light and dark modes and reduced-motion support.
 
+[1.8.0]: https://www.npmjs.com/package/vue-cmdk-palette/v/1.8.0
 [1.7.0]: https://www.npmjs.com/package/vue-cmdk-palette/v/1.7.0
 [1.6.0]: https://www.npmjs.com/package/vue-cmdk-palette/v/1.6.0
 [1.5.0]: https://www.npmjs.com/package/vue-cmdk-palette/v/1.5.0
